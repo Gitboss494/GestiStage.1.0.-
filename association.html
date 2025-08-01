@@ -33,25 +33,10 @@
       box-shadow: 0 0 10px rgba(0,0,0,0.2);
     }
 
-    label {
-      font-weight: bold;
-    }
-
-    .btn-small {
-      font-size: 0.85rem;
-      padding: 6px 12px;
-    }
-
-    #confirmation {
-      font-weight: bold;
-      color: #c8e6c9;
-    }
-
-    table {
-      background-color: white;
-      min-width: 750px;
-    }
-
+    label { font-weight: bold; }
+    .btn-small { font-size: 0.85rem; padding: 6px 12px; }
+    #confirmation { font-weight: bold; color: #c8e6c9; }
+    table { background-color: white; min-width: 750px; }
     .left-panel h3 {
       text-align: center;
       margin-bottom: 35px;
@@ -63,7 +48,6 @@
 <body>
   <div class="container-fluid">
     <div class="row flex-column flex-md-row min-vh-100">
-
       <!-- PANNEAU GAUCHE -->
       <div class="col-12 col-md-4 col-lg-3 p-0">
         <div class="left-panel h-100">
@@ -85,7 +69,7 @@
             <button class="btn btn-danger btn-small" onclick="supprimerEncadreur()">Suppr</button>
           </div>
 
-          <button class="btn btn-success btn-small mt-2" onclick="combiner()">Associer</button>
+          <button class="btn btn-success btn-small mt-2" onclick="associer()">Associer</button>
           <p class="mt-2" id="confirmation"></p>
         </div>
       </div>
@@ -118,7 +102,7 @@
 
   <!-- SCRIPT -->
   <script>
-    let disciple = JSON.parse(localStorage.getItem("disciple")) || [];
+    let stagiaires = JSON.parse(localStorage.getItem("stagiaires")) || [];
     let encadreurs = JSON.parse(localStorage.getItem("encadreurs")) || [];
 
     const stagiaireSelect = document.getElementById("stagiaire");
@@ -128,7 +112,7 @@
       stagiaireSelect.innerHTML = "";
       encadreurSelect.innerHTML = "";
 
-      disciple.forEach((s, i) => {
+      stagiaires.forEach((s, i) => {
         const option = document.createElement("option");
         option.value = i;
         option.text = `${s.nom} ${s.prenom}`;
@@ -146,7 +130,7 @@
       encadreurSelect.selectedIndex = -1;
     }
 
-    function combiner() {
+    function associer() {
       const stagiaireIndex = stagiaireSelect.selectedIndex;
       const encadreurIndex = encadreurSelect.selectedIndex;
 
@@ -158,9 +142,8 @@
       let associations = JSON.parse(localStorage.getItem("associations")) || [];
 
       const existe = associations.some(a =>
-        a.stagiaire.nom === disciple[stagiaireIndex].nom &&
-        a.stagiaire.prenom === disciple[stagiaireIndex].prenom &&
-        a.encadreur.nom === encadreurs[encadreurIndex].nom
+        a.stagiaire.email === stagiaires[stagiaireIndex].email &&
+        a.encadreur.email === encadreurs[encadreurIndex].email
       );
 
       if (existe) {
@@ -169,16 +152,13 @@
       }
 
       associations.push({
-        stagiaire: disciple[stagiaireIndex],
+        stagiaire: stagiaires[stagiaireIndex],
         encadreur: encadreurs[encadreurIndex]
       });
 
       localStorage.setItem("associations", JSON.stringify(associations));
       document.getElementById("confirmation").textContent = "Association ajoutée avec succès.";
-
-      stagiaireSelect.selectedIndex = -1;
-      encadreurSelect.selectedIndex = -1;
-
+      rechargerListes();
       afficherAssociations();
     }
 
@@ -217,10 +197,10 @@
         return;
       }
 
-      const stagiaire = disciple[index];
+      const stagiaire = stagiaires[index];
       if (confirm(`Supprimer ${stagiaire.nom} ${stagiaire.prenom} ? Cela supprimera aussi ses associations.`)) {
-        disciple.splice(index, 1);
-        localStorage.setItem("disciple", JSON.stringify(disciple));
+        stagiaires.splice(index, 1);
+        localStorage.setItem("stagiaires", JSON.stringify(stagiaires));
 
         let associations = JSON.parse(localStorage.getItem("associations")) || [];
         associations = associations.filter(a => a.stagiaire.email !== stagiaire.email);
@@ -247,6 +227,11 @@
         associations = associations.filter(a => a.encadreur.email !== encadreur.email);
         localStorage.setItem("associations", JSON.stringify(associations));
 
+        const superviseur = JSON.parse(localStorage.getItem("superviseur"));
+        if (superviseur && superviseur.email === encadreur.email) {
+          localStorage.removeItem("superviseur");
+        }
+
         rechargerListes();
         afficherAssociations();
       }
@@ -255,8 +240,8 @@
     window.onload = function () {
       const superviseur = JSON.parse(localStorage.getItem("superviseur"));
       if (superviseur) {
-        const existe = encadreurs.some(e => e.nom === superviseur.nom && e.email === superviseur.email);
-        if (!existe) {
+        const exists = encadreurs.some(e => e.email === superviseur.email);
+        if (!exists) {
           encadreurs.push({
             nom: superviseur.nom,
             telephone: superviseur.telephone || "",
@@ -267,7 +252,7 @@
         }
       }
 
-      disciple = JSON.parse(localStorage.getItem("disciple")) || [];
+      stagiaires = JSON.parse(localStorage.getItem("stagiaires")) || [];
       encadreurs = JSON.parse(localStorage.getItem("encadreurs")) || [];
       rechargerListes();
       afficherAssociations();
